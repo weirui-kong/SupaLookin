@@ -294,6 +294,14 @@ struct ModelRoundTripTests {
         modification.value = value { $0.doubleValue = 0.5 }
         #expect(SPLKBridge.modificationMessage(SPLKBridge.modification(modification, clientVersion: "2.0")) == modification)
 
+        let blurStyle = SPLKAttributeModification()
+        blurStyle.setterSelector = NSSelectorFromString("setSplk_blurEffectStyleNumber:")
+        blurStyle.attrType = .customObj
+        blurStyle.value = NSNumber(value: 2)
+        let blurStyleMessage = SPLKBridge.modificationMessage(blurStyle)
+        #expect(blurStyleMessage.value.intValue == 2)
+        #expect((SPLKBridge.modification(blurStyleMessage, clientVersion: "2.0").value as? NSNumber)?.intValue == 2)
+
         var custom = SPLKV2ModifyCustomAttribute()
         custom.customSetterID = "id"
         custom.type = .attrUiColor

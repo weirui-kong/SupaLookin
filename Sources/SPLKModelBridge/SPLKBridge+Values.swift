@@ -127,6 +127,10 @@ extension SPLKBridge {
                 inner.intValue = number.int64Value
                 return inner
             })
+        case nil:
+            // A modification carries no identifier; the blur style is the only editable custom object.
+            guard let number = value as? NSNumber else { return nil }
+            message.intValue = number.int64Value
         default:
             return nil
         }
