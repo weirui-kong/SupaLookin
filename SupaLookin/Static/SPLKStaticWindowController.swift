@@ -717,7 +717,8 @@ final class SPLKStaticWindowController: SPLKWindowController, NSToolbarDelegate,
     }
 
     func detailUpdateReceivedError(_ error: Error) {
-        SPLKHelper.alertError(error, window: window)
+        let nsError = error as NSError
+        SPLKToast.show(nsError.localizedDescription, detail: nsError.localizedRecoverySuggestion, style: .error, in: window, duration: 10)
     }
 
     func detailUpdatePartiallyFailed(_ error: Error) {

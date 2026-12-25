@@ -28,3 +28,9 @@ A request that times out ("Request timeout, layer data transmission failed.") st
 
 - **`SupaLookinTests`**: a toast's frame sits at its window's bottom left.
 - **By hand**: the reconnect toast of the first Live Control shows at the bottom left.
+
+## Update 2026-12-25: a timed-out details sync is a toast too
+
+"Request timeout, layer data transmission failed." now shows as an error toast instead of an alert, with the same title and detail as before. The user can fix the cause and reload without dismissing anything first. It stays for 10 s, longer than the partial failure's 6 s, because its detail is longer.
+
+Alerts for other failed requests, such as a reload or an attribute edit, don't change.

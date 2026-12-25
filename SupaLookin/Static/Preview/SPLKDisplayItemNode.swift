@@ -16,7 +16,9 @@ final class SPLKDisplayItemNode: SCNNode, @preconcurrency SPLKDisplayItemDelegat
 
     private let dataSource: SPLKHierarchyDataSource
     private let contentNode: SCNNode
-    private let contentPlane = SCNPlane()
+    let contentPlane = SCNPlane()
+    // The screenshot in contentPlane's contents. Only kept while optimizeMemory is on.
+    private var shownScreenshot: NSImage?
     private var borderGeometry: SCNGeometry?
     private let borderNode = SCNNode()
     private let maskNode: SCNNode
@@ -44,6 +46,7 @@ final class SPLKDisplayItemNode: SCNNode, @preconcurrency SPLKDisplayItemDelegat
             preferenceManager?.showHiddenItems.subscribe(self) { node, _ in node.renderVisibility() }
             preferenceManager?.showOutline.subscribe(self) { node, _ in node.renderImageAndColor() }
             preferenceManager?.isQuickSelecting.subscribe(self) { node, _ in node.renderVisibility() }
+            preferenceManager?.optimizeMemory.subscribe(self) { node, _ in node.renderContents() }
         }
     }
 
@@ -51,6 +54,7 @@ final class SPLKDisplayItemNode: SCNNode, @preconcurrency SPLKDisplayItemDelegat
         didSet {
             // 不能把 contents 设置成 nil，否则某些场景下会发生内容渲染错乱的情况
             contentPlane.firstMaterial?.diffuse.contents = displayItem?.backgroundColor ?? NSColor.clear
+            shownScreenshot = nil
 
             // 这一句会使得 displayItem(_:propertyDidChange:) 被立即调用，参数是 .none
             displayItem?.previewItemDelegate = self
@@ -158,6 +162,42 @@ final class SPLKDisplayItemNode: SCNNode, @preconcurrency SPLKDisplayItemDelegat
         } else {
             contentNode.categoryBitMask = Int(SPLKPreviewBitMask([.unselectable, .noLight]).rawValue)
         }
+
+        if optimizesMemory {
+            renderContents()
+        }
+    }
+
+    private var optimizesMemory: Bool {
+        preferenceManager?.optimizeMemory.currentBOOLValue ?? false
+    }
+
+    // Whether renderVisibility() shows contentNode. A node the preview has set aside for reuse isn't in the scene.
+    private var isContentDrawn: Bool {
+        guard parent != nil, let displayItem, displayItem.displayingInHierarchy else {
+            return false
+        }
+        return !displayItem.inHiddenHierarchy || (preferenceManager?.showHiddenItems.currentBOOLValue ?? false)
+    }
+
+    func renderContents() {
+        let screenshot = displayItem?.appropriateScreenshot
+        guard optimizesMemory else {
+            shownScreenshot = nil
+            contentPlane.firstMaterial?.diffuse.contents = screenshot
+            return
+        }
+        guard isContentDrawn else {
+            shownScreenshot = nil
+            contentPlane.firstMaterial?.diffuse.contents = NSColor.clear
+            return
+        }
+        // SceneKit copies an image, and so decodes it, on every assignment.
+        if let screenshot, screenshot === shownScreenshot {
+            return
+        }
+        shownScreenshot = screenshot
+        contentPlane.firstMaterial?.diffuse.contents = screenshot
     }
 
     private func renderImageAndColor() {
@@ -168,7 +208,7 @@ final class SPLKDisplayItemNode: SCNNode, @preconcurrency SPLKDisplayItemDelegat
         if let representation = appropriateScreenshot?.representations.first {
             assert(Double(Swift.max(representation.pixelsWide, representation.pixelsHigh)) <= SPLKNodeImageMaxLengthInPx, "image is too large")
         }
-        contentPlane.firstMaterial?.diffuse.contents = appropriateScreenshot
+        renderContents()
 
         let tooLargeToFetchScreenshot = appropriateScreenshot == nil && displayItem?.doNotFetchScreenshotReason == .doNotFetchScreenshotForTooLarge
 

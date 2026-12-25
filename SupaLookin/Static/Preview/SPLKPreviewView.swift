@@ -168,6 +168,9 @@ final class SPLKPreviewView: SCNView {
             return newNode
         }, notDequeued: { _, node in
             node.removeFromParentNode()
+            if preferenceManager?.optimizeMemory.currentBOOLValue ?? false {
+                node.renderContents()
+            }
             if discardCache {
                 nodesToBeDiscarded.append(node)
             }

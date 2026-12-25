@@ -29,8 +29,10 @@ final class SPLKExportManager {
         for displayItem in allItems {
             displayItem.screenshotEncodeType = .none
             let key = NSNumber(value: displayItem.layerObject?.oid ?? 0)
-            soloScreenshots[key] = compressedData(from: displayItem.soloScreenshot, compression: compression)
-            groupScreenshots[key] = compressedData(from: displayItem.groupScreenshot, compression: compression)
+            autoreleasepool {
+                soloScreenshots[key] = compressedData(from: displayItem.soloScreenshot, compression: compression)
+                groupScreenshots[key] = compressedData(from: displayItem.groupScreenshot, compression: compression)
+            }
         }
         file.soloScreenshots = soloScreenshots
         file.groupScreenshots = groupScreenshots

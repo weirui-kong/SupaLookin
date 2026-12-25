@@ -233,9 +233,9 @@ extension SPLKBridge {
         return message
     }
 
-    static func makeImage(_ message: SPLKV2EncodedImage) -> SPLKBridgeImage? {
+    static func makeImage(_ message: SPLKV2EncodedImage, decodesOnDemand: Bool = false) -> SPLKBridgeImage? {
         if message.format == .qoiLz4 {
-            return makeQOILZ4Image(message)
+            return makeQOILZ4Image(message, decodesOnDemand: decodesOnDemand)
         }
         #if canImport(UIKit)
         return UIImage(data: message.data, scale: message.scale > 0 ? CGFloat(message.scale) : 1)

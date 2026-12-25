@@ -68,6 +68,7 @@ private let Key_PreviousClientVersion = "preVer"
 private let Key_ShowOutline = "showOutline"
 private let Key_ShowHiddenItems = "showHiddenItems"
 private let Key_ShowMaskItems = "showMaskItems"
+private let Key_OptimizeMemory = "optimizeMemory"
 private let Key_RgbaFormat = "egbaFormat"
 private let Key_ZInterspace = "zInterspace_v095"
 private let Key_AppearanceType = "appearanceType"
@@ -137,6 +138,9 @@ final class SPLKPreferenceManager {
     let showOutline: SPLKBOOLMsgAttribute
     let showHiddenItems: SPLKBOOLMsgAttribute
     let showMaskItems: SPLKBOOLMsgAttribute
+
+    // 20261225-optimize-memory.md
+    let optimizeMemory: SPLKBOOLMsgAttribute
 
     // 范围是 0 ～ 1
     let zInterspace: SPLKDoubleMsgAttribute
@@ -266,6 +270,13 @@ final class SPLKPreferenceManager {
             userDefaults.set(false, forKey: Key_ShowMaskItems)
         }
 
+        if let value = userDefaults.object(forKey: Key_OptimizeMemory) as? NSNumber {
+            optimizeMemory = SPLKBOOLMsgAttribute(bool: value.boolValue)
+        } else {
+            optimizeMemory = SPLKBOOLMsgAttribute(bool: false)
+            userDefaults.set(false, forKey: Key_OptimizeMemory)
+        }
+
         if let value = userDefaults.object(forKey: Key_ScreenshotFormat) as? NSNumber {
             screenshotFormat = SPLKScreenshotFormat(rawValue: value.intValue) ?? .qoiLZ4
         } else {
@@ -364,6 +375,11 @@ final class SPLKPreferenceManager {
         showMaskItems.subscribe(self) { manager, param in
             if manager.shouldStoreToLocal {
                 manager.userDefaults.set(param.boolValue, forKey: Key_ShowMaskItems)
+            }
+        }
+        optimizeMemory.subscribe(self) { manager, param in
+            if manager.shouldStoreToLocal {
+                manager.userDefaults.set(param.boolValue, forKey: Key_OptimizeMemory)
             }
         }
         zInterspace.subscribe(self) { manager, param in

@@ -122,11 +122,14 @@ struct FoundationParityTests {
         manager.rgbaFormat = false
         manager.appearanceType = .dark
         manager.zInterspace.setDoubleValue(0.4, ignoreSubscriber: nil)
+        #expect(!manager.optimizeMemory.currentBOOLValue)
+        manager.optimizeMemory.setBOOLValue(true, ignoreSubscriber: nil)
 
         let reloaded = SPLKPreferenceManager(userDefaults: userDefaults)
         #expect(reloaded.rgbaFormat == false)
         #expect(reloaded.appearanceType == .dark)
         #expect(reloaded.zInterspace.currentDoubleValue == 0.4)
+        #expect(reloaded.optimizeMemory.currentBOOLValue)
     }
 
     @Test func pixelSnapping() {

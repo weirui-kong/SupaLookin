@@ -17,6 +17,7 @@ final class SPLKMenuPopoverSettingController: SPLKBaseViewController {
     private let enableOutlineButton = NSButton()
     private let showInvisiblesButton = NSButton()
     private let showMasksButton = NSButton()
+    private let optimizeMemoryButton = NSButton()
 
     // Only the live window shows these, per 20261125-screenshot-qoi.md.
     private let showsScreenshotFormat: Bool
@@ -29,7 +30,7 @@ final class SPLKMenuPopoverSettingController: SPLKBaseViewController {
 
     private var preferenceButton: NSButton!
 
-    static let height: CGFloat = 230
+    static let height: CGFloat = 260
     static let screenshotFormatHeight: CGFloat = 36
 
     init(preferenceManager manager: SPLKPreferenceManager, showsScreenshotFormat: Bool = false) {
@@ -63,6 +64,15 @@ final class SPLKMenuPopoverSettingController: SPLKBaseViewController {
         }
         view.addSubview(showMasksButton)
         showMasksButton.state = manager.showMaskItems.currentBOOLValue ? .on : .off
+
+        optimizeMemoryButton.font = .systemFont(ofSize: 14)
+        optimizeMemoryButton.title = NSLocalizedString("Optimize memory usage", comment: "")
+        optimizeMemoryButton.setButtonType(.switch)
+        optimizeMemoryButton.onAction { [unowned self] _ in
+            self.handleOptimizeMemoryControl()
+        }
+        view.addSubview(optimizeMemoryButton)
+        optimizeMemoryButton.state = manager.optimizeMemory.currentBOOLValue ? .on : .off
 
         if showsScreenshotFormat {
             screenshotFormatLabel.font = .systemFont(ofSize: 14)
@@ -107,10 +117,12 @@ final class SPLKMenuPopoverSettingController: SPLKBaseViewController {
 
         showMasksButton.setX(15).extendToRight(0).setHeight(24).setY(showInvisiblesButton.frame.maxY + 6)
 
-        var sliderTop = showMasksButton.frame.maxY
+        optimizeMemoryButton.setX(15).extendToRight(0).setHeight(24).setY(showMasksButton.frame.maxY + 6)
+
+        var sliderTop = optimizeMemoryButton.frame.maxY
         if showsScreenshotFormat {
             screenshotFormatButton.sizeToFit()
-            screenshotFormatButton.setY(showMasksButton.frame.maxY + 8).setX(view.bounds.width - 15 - screenshotFormatButton.frame.width)
+            screenshotFormatButton.setY(optimizeMemoryButton.frame.maxY + 8).setX(view.bounds.width - 15 - screenshotFormatButton.frame.width)
             screenshotFormatLabel.fitSize().setX(17).setY(screenshotFormatButton.frame.midY - screenshotFormatLabel.frame.height / 2)
             sliderTop = screenshotFormatButton.frame.maxY
         }
@@ -131,6 +143,10 @@ final class SPLKMenuPopoverSettingController: SPLKBaseViewController {
 
     private func handleShowMasksControl() {
         manager.showMaskItems.setBOOLValue(showMasksButton.state == .on, ignoreSubscriber: nil)
+    }
+
+    private func handleOptimizeMemoryControl() {
+        manager.optimizeMemory.setBOOLValue(optimizeMemoryButton.state == .on, ignoreSubscriber: nil)
     }
 
     private static func title(_ format: SPLKScreenshotFormat) -> String {

@@ -108,4 +108,43 @@ struct ScreenshotTests {
         truncated.data = truncated.data.prefix(truncated.data.count / 2)
         #expect(SPLKBridge.makeImage(truncated) == nil)
     }
+
+    // 20261225-optimize-memory.md
+    @Test func onDemandScreenshotMatchesTheDecodedOne() throws {
+        let image = Self.screenshot(width: 97, height: 61)
+        var detail = SPLKV2NodeDetail()
+        detail.groupScreenshot = try Self.message(image)
+        detail.groupScreenshot.scale = 2
+        detail.soloScreenshot = detail.groupScreenshot
+
+        let decoded = SPLKBridge.detail(detail)
+        let onDemand = SPLKBridge.detail(detail, decodesScreenshotsOnDemand: true)
+        for (screenshot, expected) in [(onDemand.groupScreenshot, decoded.groupScreenshot), (onDemand.soloScreenshot, decoded.soloScreenshot)] {
+            let screenshot = try #require(screenshot), expected = try #require(expected)
+            #expect(screenshot.size == expected.size)
+            let cgImage = try #require(screenshot.cgImage(forProposedRect: nil, context: nil, hints: nil))
+            let expectedCGImage = try #require(expected.cgImage(forProposedRect: nil, context: nil, hints: nil))
+            #expect(cgImage.colorSpace == expectedCGImage.colorSpace)
+            #expect(Self.pixels(cgImage) == Self.pixels(image))
+            #expect(Self.pixels(cgImage) == Self.pixels(image))
+        }
+    }
+
+    @Test func onDemandScreenshotOfBadData() throws {
+        var message = try Self.message(Self.screenshot(width: 64, height: 64))
+        let data = message.data
+        for bad in [Data((0..<500).map { UInt8($0 % 251) }), data.prefix(data.count / 2)] {
+            message.data = bad
+            let image = try #require(SPLKBridge.onDemandQOILZ4Image(message))
+            #expect(Self.pixels(image).allSatisfy { $0 == 0 })
+        }
+
+        message.data = Data()
+        #expect(SPLKBridge.makeImage(message, decodesOnDemand: true) == nil)
+        message.data = data
+        message.pixelWidth = 0
+        #expect(SPLKBridge.makeImage(message, decodesOnDemand: true) == nil)
+        message.pixelWidth = 16385
+        #expect(SPLKBridge.makeImage(message, decodesOnDemand: true) == nil)
+    }
 }

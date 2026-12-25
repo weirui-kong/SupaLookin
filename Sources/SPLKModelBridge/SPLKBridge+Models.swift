@@ -409,11 +409,11 @@ extension SPLKBridge {
         return message
     }
 
-    public static func detail(_ message: SPLKV2NodeDetail) -> SPLKDisplayItemDetail {
+    public static func detail(_ message: SPLKV2NodeDetail, decodesScreenshotsOnDemand: Bool = false) -> SPLKDisplayItemDetail {
         let detail = SPLKDisplayItemDetail()
         detail.displayItemOid = UInt(message.oid)
-        detail.groupScreenshot = message.hasGroupScreenshot ? makeImage(message.groupScreenshot) : nil
-        detail.soloScreenshot = message.hasSoloScreenshot ? makeImage(message.soloScreenshot) : nil
+        detail.groupScreenshot = message.hasGroupScreenshot ? makeImage(message.groupScreenshot, decodesOnDemand: decodesScreenshotsOnDemand) : nil
+        detail.soloScreenshot = message.hasSoloScreenshot ? makeImage(message.soloScreenshot, decodesOnDemand: decodesScreenshotsOnDemand) : nil
         detail.frameValue = message.hasFrame ? makeValue(rect: cgRect(message.frame)) : nil
         detail.boundsValue = message.hasBounds ? makeValue(rect: cgRect(message.bounds)) : nil
         detail.hiddenValue = message.hasHidden ? NSNumber(value: message.hidden) : nil

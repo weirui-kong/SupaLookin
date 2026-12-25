@@ -34,6 +34,7 @@
 "Show layer outline" = "Show layer outline";
 "Show hidden UIView and CALayer" = "Show hidden UIView and CALayer";
 "Show maskView and mask layer" = "Show maskView and mask layer";
+"Optimize memory usage" = "Optimize memory usage";
 "Screenshot format" = "Screenshot format";
 "Item separation" = "Item separation";
 "More…" = "More…";

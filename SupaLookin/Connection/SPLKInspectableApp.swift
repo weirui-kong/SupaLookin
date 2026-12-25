@@ -190,7 +190,7 @@ final class SPLKInspectableApp {
                 for try await item in try await open(session) {
                     guard !call.ended else { return }
                     if case .nodeDetail(let detail) = item.item {
-                        next(SPLKBridge.detail(detail))
+                        next(SPLKBridge.detail(detail, decodesScreenshotsOnDemand: SPLKPreferenceManager.mainManager.optimizeMemory.currentBOOLValue))
                     }
                 }
                 call.end?(nil)

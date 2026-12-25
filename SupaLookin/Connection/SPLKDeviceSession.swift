@@ -122,7 +122,7 @@ final class SPLKDeviceSession: SPLKControlChannel {
         var call = SPLKBridge.modificationMessage(modification)
         call.screenshotFormat = screenshotFormat
         guard case .nodeDetail(let detail) = try await mutating(.modifyAttribute(call), as: actor) else { return nil }
-        return SPLKBridge.detail(detail)
+        return SPLKBridge.detail(detail, decodesScreenshotsOnDemand: SPLKPreferenceManager.mainManager.optimizeMemory.currentBOOLValue)
     }
 
     func modifyCustom(_ modification: SPLKCustomAttrModification, as actor: SPLKControlArbiter.Actor = .window) async throws {

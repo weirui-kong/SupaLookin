@@ -66,28 +66,62 @@ extension SPLKBridge {
     }
 
     static func qoiLZ4Image(_ message: SPLKV2EncodedImage) -> CGImage? {
+        guard let (width, height) = pixelSize(message) else { return nil }
+        var pixels = Data(count: width * height * 4)
+        let decoded = pixels.withUnsafeMutableBytes { bgra in
+            decodeQOILZ4(message.data, width: width, height: height, into: bgra.bindMemory(to: UInt8.self).baseAddress!)
+        }
+        guard decoded, let provider = CGDataProvider(data: pixels as CFData) else { return nil }
+        return bgraImage(width: width, height: height, provider: provider)
+    }
+
+    // Holds only the compressed data, and decodes it whenever the image's bytes are read, per 20261225-optimize-memory.md.
+    static func onDemandQOILZ4Image(_ message: SPLKV2EncodedImage) -> CGImage? {
+        guard let (width, height) = pixelSize(message) else { return nil }
+        let source = SPLKOnDemandScreenshot(data: message.data, width: width, height: height)
+        var callbacks = CGDataProviderDirectCallbacks(
+            version: 0,
+            getBytePointer: { info in
+                UnsafeRawPointer(Unmanaged<SPLKOnDemandScreenshot>.fromOpaque(info!).takeUnretainedValue().makePixels())
+            },
+            releaseBytePointer: { _, pixels in free(UnsafeMutableRawPointer(mutating: pixels)) },
+            getBytesAtPosition: nil,
+            releaseInfo: { info in Unmanaged<SPLKOnDemandScreenshot>.fromOpaque(info!).release() }
+        )
+        let info = Unmanaged.passRetained(source)
+        guard let provider = CGDataProvider(directInfo: info.toOpaque(), size: off_t(width * height * 4), callbacks: &callbacks) else {
+            info.release()
+            return nil
+        }
+        return bgraImage(width: width, height: height, provider: provider)
+    }
+
+    private static func pixelSize(_ message: SPLKV2EncodedImage) -> (width: Int, height: Int)? {
         let width = Int(message.pixelWidth), height = Int(message.pixelHeight)
         guard width > 0, height > 0, width <= maxScreenshotSide, height <= maxScreenshotSide, !message.data.isEmpty else { return nil }
+        return (width, height)
+    }
+
+    fileprivate static func decodeQOILZ4(_ data: Data, width: Int, height: Int, into bgra: UnsafeMutablePointer<UInt8>) -> Bool {
         let capacity = SPLKQOIMaxEncodedSize(UInt32(width), UInt32(height))
         let qoi = UnsafeMutablePointer<UInt8>.allocate(capacity: capacity)
         defer { qoi.deallocate() }
-        let length = message.data.withUnsafeBytes { source in
+        let length = data.withUnsafeBytes { source in
             compression_decode_buffer(qoi, capacity, source.bindMemory(to: UInt8.self).baseAddress!, source.count, nil, COMPRESSION_LZ4)
         }
-        guard length > 0 else { return nil }
-        var pixels = Data(count: width * height * 4)
-        let decoded = pixels.withUnsafeMutableBytes { bgra in
-            SPLKQOIDecode(qoi, length, UInt32(width), UInt32(height), bgra.bindMemory(to: UInt8.self).baseAddress!)
-        }
-        guard decoded, let provider = CGDataProvider(data: pixels as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        return length > 0 && SPLKQOIDecode(qoi, length, UInt32(width), UInt32(height), bgra)
+    }
+
+    private static func bgraImage(width: Int, height: Int, provider: CGDataProvider) -> CGImage? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
                        space: space, bitmapInfo: bgraBitmapInfo, provider: provider,
                        decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 
     // Sized in points like the PNG path's images, whose PNGs carry the screen scale as their resolution.
-    static func makeQOILZ4Image(_ message: SPLKV2EncodedImage) -> SPLKBridgeImage? {
-        guard let cgImage = qoiLZ4Image(message) else { return nil }
+    static func makeQOILZ4Image(_ message: SPLKV2EncodedImage, decodesOnDemand: Bool = false) -> SPLKBridgeImage? {
+        guard let cgImage = decodesOnDemand ? onDemandQOILZ4Image(message) : qoiLZ4Image(message) else { return nil }
         let scale = message.scale > 0 ? CGFloat(message.scale) : 1
         #if canImport(UIKit)
         return UIImage(cgImage: cgImage, scale: scale, orientation: .up)
@@ -126,5 +160,28 @@ extension SPLKBridge {
         defer { destination.deallocate() }
         let length = compression_encode_buffer(destination, capacity, base, source.count, nil, COMPRESSION_LZ4)
         return length > 0 ? Data(bytes: destination, count: length) : nil
+    }
+}
+
+private final class SPLKOnDemandScreenshot {
+
+    private let data: Data
+    private let width: Int
+    private let height: Int
+
+    init(data: Data, width: Int, height: Int) {
+        self.data = data
+        self.width = width
+        self.height = height
+    }
+
+    func makePixels() -> UnsafeMutableRawPointer {
+        let count = width * height * 4
+        let pixels = calloc(count, 1)!
+        if !SPLKBridge.decodeQOILZ4(data, width: width, height: height, into: pixels.assumingMemoryBound(to: UInt8.self)) {
+            // A decode that fails partway leaves some pixels behind.
+            memset(pixels, 0, count)
+        }
+        return pixels
     }
 }
