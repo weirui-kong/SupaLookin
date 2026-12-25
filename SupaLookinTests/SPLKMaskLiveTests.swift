@@ -55,7 +55,7 @@ struct SPLKMaskLiveTests {
     @Test func masksArriveWithScreenshotsAndFollowTheSwitch() async throws {
         // The test host's own launch discovery would replace sessions opened before it finishes.
         try await Task.sleep(for: .seconds(3))
-        let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: false, localInfos: nil)
+        let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: false, localApps: [])
         let chats = apps.filter { $0.appInfo?.appBundleIdentifier == "icu.retrouvailles.splkchat" }
         try #require(chats.count == 1, "found \(chats.count) SPLK Chat apps")
         let app = chats[0]

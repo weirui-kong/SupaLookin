@@ -107,7 +107,7 @@ enum SPLKMCPToolHandler {
     }
 
     private static func listApps() async -> [String: Any] {
-        let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: false, localInfos: nil)
+        let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: false, localApps: [])
         let inspectingInfo = SPLKAppsManager.sharedInstance.inspectingApp?.appInfo
         let list: [[String: Any]] = apps.map { app in
             var entry: [String: Any] = [:]
@@ -130,7 +130,7 @@ enum SPLKMCPToolHandler {
         if case .takeover(let holder, _) = SPLKAppsManager.sharedInstance.inspectingApp?.session?.arbiter.mode, holder != agent {
             throw SPLKError.make(NSLocalizedString("An agent is controlling this app.", comment: ""), "Wait until it releases control.")
         }
-        let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: false, localInfos: nil)
+        let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: false, localApps: [])
         guard let app = apps.first(where: { app in
             guard let session = app.session else { return false }
             return SPLKMCPPayload.appID(deviceID: SPLKMCPPayload.device(of: session.target).id, bundleID: app.appInfo?.appBundleIdentifier) == appID

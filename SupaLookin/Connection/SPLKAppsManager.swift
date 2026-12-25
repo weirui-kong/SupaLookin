@@ -94,7 +94,7 @@ final class SPLKAppsManager {
     }
 
     private func fetchInspectableApp(withSimilarInfo appInfo: SPLKAppInfo?) async -> SPLKInspectableApp? {
-        let allApps = await fetchAppInfos(withImage: false, localInfos: nil)
+        let allApps = await fetchAppInfos(withImage: false, localApps: [])
         let targetApp = allApps.first { app in
             guard let appInfo, let otherInfo = app.appInfo else { return false }
             return appInfo.isEqual(to: otherInfo)
@@ -105,15 +105,8 @@ final class SPLKAppsManager {
 
     /// 获取当前所有可查看的 iOS app
     /// needImages 是否需要返回截图和图标，不需要则可加快速度
-    /// localInfos 本地已经存在的 appInfos，传入该参数从而可增量更新
-    func fetchAppInfos(withImage needImages: Bool, localInfos: [SPLKAppInfo]?) async -> [SPLKInspectableApp] {
-        let validAppInfos = (localInfos ?? []).filter { info in
-            // 超过 8 秒则认为过期
-            Date().timeIntervalSince1970 - info.cachedTimestamp <= 8
-        }
-
-        let localInfoIdentifiers = validAppInfos.map(\.appInfoIdentifier)
-
+    /// localApps 本地已经存在的 apps，传入该参数从而可增量更新
+    func fetchAppInfos(withImage needImages: Bool, localApps: [SPLKInspectableApp]) async -> [SPLKInspectableApp] {
         let discoveries = await SPLKConnectionManager.sharedInstance.tryToConnectAllPorts()
         if discoveries.isEmpty {
             // 没有任何 channel
@@ -131,18 +124,11 @@ final class SPLKAppsManager {
                     return app
                 case .app(let session):
                     do {
-                        guard var receivedInfo = try await session.appInfo(withImages: needImages, cachedIdentifiers: localInfoIdentifiers) else {
+                        guard let info = try await Self.appInfo(of: session, withImages: needImages, localApps: localApps) else {
                             return nil
                         }
-                        receivedInfo.cachedTimestamp = Date().timeIntervalSince1970
-                        if receivedInfo.shouldUseCache {
-                            // 使用之前拉取的旧 info
-                            if let localInfo = validAppInfos.first(where: { $0.appInfoIdentifier == receivedInfo.appInfoIdentifier }) {
-                                receivedInfo = localInfo
-                            }
-                        }
                         let app = SPLKInspectableApp()
-                        app.appInfo = receivedInfo
+                        app.appInfo = info
                         app.session = session
                         return app
                     } catch {
@@ -159,5 +145,22 @@ final class SPLKAppsManager {
             }
         }
         return apps
+    }
+
+    static func appInfo(of session: SPLKDeviceSession, withImages needImages: Bool, localApps: [SPLKInspectableApp]) async throws -> SPLKAppInfo? {
+        // Apps built with SPLKServer 1.0.24 or older can share an identifier, so only this session's own info may stand in for it.
+        let localInfo = localApps.first { $0.session === session }?.appInfo.flatMap { info in
+            // 超过 8 秒则认为过期
+            Date().timeIntervalSince1970 - info.cachedTimestamp <= 8 ? info : nil
+        }
+        guard let receivedInfo = try await session.appInfo(withImages: needImages, cachedIdentifiers: localInfo.map { [$0.appInfoIdentifier] } ?? []) else {
+            return nil
+        }
+        if receivedInfo.shouldUseCache, let localInfo {
+            // 使用之前拉取的旧 info
+            return localInfo
+        }
+        receivedInfo.cachedTimestamp = Date().timeIntervalSince1970
+        return receivedInfo
     }
 }

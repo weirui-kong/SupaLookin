@@ -246,7 +246,7 @@ final class SPLKStaticWindowController: SPLKWindowController, NSToolbarDelegate,
         let appItemView = toolbarItemsMap[SPLKToolBarIdentifier_App]?.view
 
         Task { [weak self] in
-            let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: true, localInfos: nil)
+            let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: true, localApps: [])
             guard let self, let appItemView else { return }
             let vc = SPLKMenuPopoverAppsListController(apps: apps, source: source)
             let popover = NSPopover()

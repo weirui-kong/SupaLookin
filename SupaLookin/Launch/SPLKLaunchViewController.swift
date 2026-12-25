@@ -20,7 +20,7 @@ final class SPLKLaunchViewController: SPLKBaseViewController {
     private var noAppsTitleLabel: SPLKLabel?
     private var tutorialControl: SPLKTextControl?
     private var isEnteringApp = false
-    private var appInfos: [SPLKAppInfo]?
+    private var apps: [SPLKInspectableApp] = []
 
     private let appViewInterSpace: CGFloat = 10
     private let contentHorInset: CGFloat = 30
@@ -91,13 +91,13 @@ final class SPLKLaunchViewController: SPLKBaseViewController {
         if isEnteringApp {
             return
         }
-        let localInfos = appInfos
+        let localApps = self.apps
         Task { [weak self] in
-            let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: true, localInfos: localInfos)
+            let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: true, localApps: localApps)
             guard let self else {
                 return
             }
-            self.appInfos = apps.compactMap(\.appInfo)
+            self.apps = apps
 
             if autoEnter && apps.count == 1 && apps.first?.serverVersionError == nil {
                 // 进入页面时自动触发的 refetch，并且只有一个 app，则自动拉取 hierarchy

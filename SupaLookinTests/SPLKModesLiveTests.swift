@@ -54,7 +54,7 @@ struct SPLKModesLiveTests {
     @Test func modesSwitchAndLiveControlReachesTheApp() async throws {
         // The test host's own launch discovery would replace sessions opened before it finishes.
         try await Task.sleep(for: .seconds(3))
-        let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: false, localInfos: nil)
+        let apps = await SPLKAppsManager.sharedInstance.fetchAppInfos(withImage: false, localApps: [])
         let app = try #require(apps.first { $0.appInfo?.appBundleIdentifier == "icu.retrouvailles.splkdemo" })
         let info = try #require(try await app.fetchHierarchyData())
         let session = try #require(app.session)

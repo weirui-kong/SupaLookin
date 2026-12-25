@@ -235,7 +235,7 @@ static NSString * const CodingKey_DeviceType = @"8";
     static dispatch_once_t onceToken;
     static NSInteger identifier = 0;
     dispatch_once(&onceToken,^{
-        identifier = [[NSDate date] timeIntervalSince1970];
+        identifier = (NSInteger)(((uint64_t)arc4random() << 31) | (arc4random() >> 1));
     });
     return identifier;
 }
