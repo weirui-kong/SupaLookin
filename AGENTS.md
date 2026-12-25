@@ -33,7 +33,7 @@ Shared instructions for any coding agent working in this repository (Claude Code
 
 ## Project context
 
-SupaLookin is an independent, long-term continuation of the unmaintained `hughkli/Lookin` (macOS UI inspector) and `QMUI/LookinServer` (iOS-side instrumentation library), and no longer interoperates with either. See `.private/LICENSE_REVIEW.md` (local-only, not committed) for the licensing audit behind this fork: the macOS client is GPLv3, the iOS-side/shared library under `Sources/` is MIT, and they're independent works connected over network/USB rather than one statically-linked binary.
+SupaLookin is an independent, long-term continuation of `hughkli/Lookin` (macOS UI inspector) and `QMUI/LookinServer` (iOS-side instrumentation library), and no longer interoperates with either. See `.private/LICENSE_REVIEW.md` (local-only, not committed) for the licensing audit behind this fork: the macOS client is GPLv3, the iOS-side/shared library under `Sources/` is MIT, and they're independent works connected over network/USB rather than one statically-linked binary.
 
 - App name: **Supa Lookin**
 - Bundle ID: `org.supacode.app.lookin`

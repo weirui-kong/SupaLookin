@@ -9,12 +9,12 @@ The server shares Supa Lookin's current session. The agent sees the same app, hi
 ## Requirements
 
 - Supa Lookin running on macOS 14 or later.
-- An iOS app that integrates [SPLKServer](../README.md#integrating-splkserver), running on a simulator or a USB-connected device and opened in Supa Lookin.
+- An iOS app that integrates [SPLKServer](Integration.md), running on a simulator or a USB-connected device.
 
 ## Quick start
 
-1. Open Supa Lookin and pick your iOS app. The MCP server starts automatically.
-2. Open **Supa Lookin › Preferences…** (⌘,). The **MCP Server** row shows the server's status, for example `Running at http://127.0.0.1:47200/mcp`.
+1. Open Supa Lookin and pick your iOS app, or let the agent pick it later. The MCP server starts automatically.
+2. Open **Supa Lookin › Settings…** (⌘,). The **MCP Server** row shows the server's status, for example `Running at http://127.0.0.1:47200/mcp`.
 3. Click **Copy Command**. This copies a ready-to-run command that already contains your access token:
 
    ```bash
@@ -65,15 +65,15 @@ Get the token from the command that **Copy Command** copies. The snippets below 
 
 | What | How |
 |---|---|
-| Turn the server on or off | **Preferences › MCP Server**. It is on by default. |
-| Change the port | `defaults write org.supacode.app.lookin mcpPort -int 47201`, then turn the server off and on again in Preferences. The default port is 47200. |
+| Turn the server on or off | **Settings › MCP Server**. It is on by default. |
+| Change the port | `defaults write org.supacode.app.lookin mcpPort -int 47201`, then turn the server off and on again in Settings. The default port is 47200. |
 | Create a new token | Quit Supa Lookin, run `defaults delete org.supacode.app.lookin mcpToken`, and open Supa Lookin again. Clients that used the old token must be updated. |
 
 The default port is chosen to stay clear of the ports SPLKServer uses (47264–47269 for simulators, 47275–47279 for USB devices).
 
 ## Tools
 
-In Phase 1, every tool is annotated `readOnlyHint: true`. Results are returned as JSON text, except `get_screenshot` and `get_screen`, which return a PNG image.
+Every tool is annotated `readOnlyHint: true`, except `select_app` and those under [Operating the app](#operating-the-app). Results are returned as JSON text, except `get_screenshot` and `get_screen`, which return a PNG image.
 
 ### Identifying items
 
@@ -342,9 +342,9 @@ At the HTTP level:
 
 | Symptom | What to do |
 |---|---|
-| Preferences shows *Port 47200 is unavailable.* | Another program uses the port. Pick another one with `defaults write org.supacode.app.lookin mcpPort -int <port>`, turn the server off and on, and update your client's URL. |
-| The client gets 401 | The token in the client doesn't match. Copy the command from Preferences again. |
-| Tools say no app is being inspected | Open Supa Lookin and pick your app. Tools work only while an app is connected and its hierarchy has loaded. |
+| Settings shows *Port 47200 is unavailable.* | Another program uses the port. Pick another one with `defaults write org.supacode.app.lookin mcpPort -int <port>`, turn the server off and on, and update your client's URL. |
+| The client gets 401 | The token in the client doesn't match. Copy the command from Settings again. |
+| Tools say no app is being inspected | Pick your app in Supa Lookin, or have the agent call `list_apps` and `select_app`. Tools work only while an app is connected and its hierarchy has loaded. |
 | The hierarchy looks out of date | Call `reload`. The tools read what Supa Lookin last loaded. |
 | `get_screenshot` says there is no screenshot | Wait for Supa Lookin to finish syncing. With Fast Mode on, expand the item in Supa Lookin's hierarchy panel first. Supa Lookin also skips items too large to render, and ones the iOS app opts out of screenshots. |
 | `get_item` is missing attributes | Same as above: the item's attributes haven't synced yet. |
